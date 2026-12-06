@@ -5,8 +5,8 @@
  * Agent-friendly access to NBA Prop Lab's picks, track record, backtest,
  * player research, and pipeline operations.
  *
- * Public endpoints need no auth. Authenticated endpoints require
- * PROPLAB_API_KEY env var (Bearer token).
+ * Public endpoints need no auth. Backtest and research use PROPLAB_API_KEY
+ * as a bearer token. Data freshness uses the optional PROPLAB_DATA_API_KEY.
  */
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -17,6 +17,7 @@ import { z } from "zod";
 
 const API_BASE = process.env.PROPLAB_API_URL ?? "https://nbaproplab.com";
 const API_KEY = process.env.PROPLAB_API_KEY ?? "";
+const DATA_API_KEY = process.env.PROPLAB_DATA_API_KEY ?? "";
 const CHARACTER_LIMIT = 40_000;
 
 // ── HTTP client ───────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ interface FetchOptions {
   method?: "GET" | "POST";
   params?: Record<string, string | undefined>;
   body?: unknown;
-  auth?: boolean;
+  auth?: boolean | "data-key";
 }
 
 async function api<T = unknown>(path: string, opts: FetchOptions = {}): Promise<T> {
@@ -42,7 +43,9 @@ async function api<T = unknown>(path: string, opts: FetchOptions = {}): Promise<
     Accept: "application/json",
     "Content-Type": "application/json",
   };
-  if (auth && API_KEY) {
+  if (auth === "data-key" && DATA_API_KEY) {
+    headers["X-API-Key"] = DATA_API_KEY;
+  } else if (auth === true && API_KEY) {
     headers.Authorization = `Bearer ${API_KEY}`;
   }
 
@@ -51,6 +54,7 @@ async function api<T = unknown>(path: string, opts: FetchOptions = {}): Promise<
     headers,
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(30_000),
+    redirect: auth === "data-key" ? "error" : undefined,
   });
 
   if (!res.ok) {
@@ -358,7 +362,7 @@ server.registerTool(
   {
     title: "Get System Status",
     description:
-      "Check PropLab system health: API health status, recent pipeline runs, data freshness, and any errors.",
+      "Check PropLab public API health and optional data freshness when a scoped data key is configured.",
     inputSchema: {},
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
@@ -366,7 +370,9 @@ server.registerTool(
     try {
       const [health, freshness] = await Promise.allSettled([
         api("/api/v1/health"),
-        api("/api/v1/diagnostics/freshness"),
+        DATA_API_KEY
+          ? api("/api/v1/data/freshness", { auth: "data-key" })
+          : Promise.resolve({ status: "not_configured" }),
       ]);
 
       const result = {

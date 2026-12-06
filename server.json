@@ -12,7 +12,15 @@
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://nbaproplab.com/mcp"
+      "url": "https://nbaproplab.com/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Free PropLab key from https://nbaproplab.com/mcp-key (account with a verified email, no card). nba_today, games and search_players work without it; the other tools need it.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
     }
   ],
   "packages": [
@@ -33,7 +41,13 @@
         },
         {
           "name": "PROPLAB_API_KEY",
-          "description": "Bearer API key from nbaproplab.com → Account → API keys. Optional: the public tools — track record, daily dashboard, games, player search, system status — work without it.",
+          "description": "Existing bearer credential for backtest, pick and research tools. Public tools work without it.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "PROPLAB_DATA_API_KEY",
+          "description": "Optional Data API key with data:read scope for system-status freshness. Public health works without it.",
           "isRequired": false,
           "isSecret": true
         }
