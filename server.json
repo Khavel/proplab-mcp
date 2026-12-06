@@ -16,7 +16,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional free PropLab key from https://nbaproplab.com/mcp-key (account with a verified email, no card). Every tool works without it.",
+          "description": "Optional free PropLab key from https://nbaproplab.com/mcp-key (account with a verified email, no card). Clients that cannot send a header, such as claude.ai, sign in with OAuth instead.",
           "isRequired": false,
           "isSecret": true
         }

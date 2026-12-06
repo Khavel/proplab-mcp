@@ -20,9 +20,19 @@ link to sportsbooks or guarantee outcomes, and past results do not predict futur
 Streamable HTTP and stateless. Every tool is read-only and returns the same public data shown on
 nbaproplab.com.
 
-### Optional key
+### Sign-in and keys
 
-Every tool works without a key. If your client can send a header, you can add a free PropLab key:
+`nba_today`, `games` and `search_players` never need an account. The other tools can ask for a
+free PropLab account (an email you verify, no card). There are two ways to give it:
+
+- **Sign in (OAuth).** For clients that cannot send a header, such as claude.ai. Add the connector
+  with the plain URL. When a tool needs your account, Claude shows a button to connect: you sign in
+  to PropLab, press Allow, and go back to the chat. PropLab supports the MCP authorization spec:
+  protected-resource metadata, dynamic client registration and PKCE. You can see and disconnect your
+  apps at [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key).
+- **Key.** For clients that send a header, such as Claude Code or Codex.
+
+To get a key:
 
 1. Create an account at [nbaproplab.com](https://nbaproplab.com) and verify your email. No card.
 2. Open [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key) and press the button. The page
@@ -33,12 +43,13 @@ account. Asking for a new one replaces the old one, so do that if a key leaks. A
 the MCP server: the rest of the nbaproplab.com API does not accept it.
 
 A claude.ai custom connector cannot send a key: it does not forward a query string such as
-`?key=` and has no field for a header. Connect it without one.
+`?key=` and has no field for a header. It signs in instead.
 
 ### Connect
 
 **Claude (claude.ai, desktop, mobile):** Settings → Connectors → Add custom connector. Name:
-`PropLab`. URL: `https://nbaproplab.com/mcp`. Leave the OAuth fields empty.
+`PropLab`. URL: `https://nbaproplab.com/mcp`. Leave the OAuth fields empty: Claude registers
+itself. When a tool asks for your account, connect and sign in.
 
 **Claude Code:**
 
@@ -162,10 +173,12 @@ Then call `proplab_system_status`, which needs no key and should return the live
 - **Remote server:** it keeps no session state and stores nothing from your conversations. It
   only receives the arguments of each tool call (a league, a date, a player name or id), and the
   web server keeps its standard access logs.
-- **Key:** PropLab stores only a hash of it, tied to your account, and when it was last used
-  (at most once a minute). It also keeps daily counts of calls per tool and client app; those
-  counts are not tied to an account. Treat the key like a password and replace it at
-  [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key) if it leaks.
+- **Key and sign-in:** PropLab stores only hashes of the key and of the sign-in tokens, tied to
+  your account, with the app's name, the domain it returns to and when it was last used (at most
+  once a minute). It also keeps daily counts of calls per tool and client app; those counts are
+  not tied to an account. Treat the key like a password and replace it at
+  [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key) if it leaks; disconnect a signed-in app
+  on the same page. Deleting your account deletes both.
 - **Local package:** it calls the public nbaproplab.com API over HTTPS and reads the key only from
   the environment, never logging it. No tool reads database credentials or app settings, or opens
   a shell.
