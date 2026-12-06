@@ -16,7 +16,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Free PropLab key from https://nbaproplab.com/mcp-key (account with a verified email, no card). nba_today, games and search_players work without it; the other tools need it.",
+          "description": "Optional free PropLab key from https://nbaproplab.com/mcp-key (account with a verified email, no card). Every tool works without it.",
           "isRequired": false,
           "isSecret": true
         }

@@ -6,9 +6,9 @@ against the official box score, defense vs position, usage, referees and player 
 
 There are two ways to use it:
 
-- **Remote server: nothing to install.** `https://nbaproplab.com/mcp`. Three tools work without
-  a key; the other seven need a [free key](https://nbaproplab.com/mcp-key) (an account with a
-  verified email, no card).
+- **Remote server: nothing to install.** `https://nbaproplab.com/mcp`. All ten tools work without
+  a key. A [free key](https://nbaproplab.com/mcp-key) is optional for clients that can send a
+  header, such as Claude Code and Codex.
 - **Local stdio package**, built from this repository. It adds backtests and on-demand pick
   evaluation, which need an API key. It is not yet published on npm.
 
@@ -20,32 +20,25 @@ link to sportsbooks or guarantee outcomes, and past results do not predict futur
 Streamable HTTP and stateless. Every tool is read-only and returns the same public data shown on
 nbaproplab.com.
 
-### Get a key
+### Optional key
 
-`nba_today`, `games` and `search_players` work without a key. The other seven tools need a free
-PropLab key:
+Every tool works without a key. If your client can send a header, you can add a free PropLab key:
 
 1. Create an account at [nbaproplab.com](https://nbaproplab.com) and verify your email. No card.
 2. Open [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key) and press the button. The page
-   shows the key once, with the connector URL and the Claude Code command ready to copy.
+   shows the key once, with the Claude Code command ready to copy.
 
-There is one key per account. Asking for a new one replaces the old one, so do that if a key leaks.
-A key only works on the MCP server: the rest of the nbaproplab.com API does not accept it. Without a
-key, or with a replaced one, a keyed tool returns an error that names the key page.
+Send it as `Authorization: Bearer YOUR_KEY` or as `X-API-Key: YOUR_KEY`. There is one key per
+account. Asking for a new one replaces the old one, so do that if a key leaks. A key only works on
+the MCP server: the rest of the nbaproplab.com API does not accept it.
 
-You can send the key in any of three ways:
-
-- in the URL: `https://nbaproplab.com/mcp?key=YOUR_KEY` (the only way a claude.ai custom connector
-  can send one);
-- as `Authorization: Bearer YOUR_KEY`;
-- as `X-API-Key: YOUR_KEY`.
-
-If a request carries the key in the URL and in a header, the URL wins.
+A claude.ai custom connector cannot send a key: it does not forward a query string such as
+`?key=` and has no field for a header. Connect it without one.
 
 ### Connect
 
 **Claude (claude.ai, desktop, mobile):** Settings → Connectors → Add custom connector. Name:
-`PropLab`. URL: `https://nbaproplab.com/mcp?key=YOUR_KEY`. Leave the OAuth fields empty.
+`PropLab`. URL: `https://nbaproplab.com/mcp`. Leave the OAuth fields empty.
 
 **Claude Code:**
 
@@ -62,25 +55,23 @@ url = "https://nbaproplab.com/mcp"
 bearer_token_env_var = "PROPLAB_MCP_KEY"
 ```
 
-Any other client that supports streamable HTTP can point at the same URL and send the key in a
-header, or in the URL if it cannot set headers.
+Leave out the header or `bearer_token_env_var` to connect without a key. Any other client that
+supports streamable HTTP can point at the same URL.
 
 ### Tools
 
-Tools marked "no" in the Key column work without a key.
-
-| Tool | Key | Parameters | Returns |
-|------|-----|------------|---------|
-| `daily_board` | yes | `league` (`nba` or `wnba`) | The published player-prop board for the next slate (player, stat, line, direction, tier, model score) and how the previous board settled |
-| `track_record` | yes | `league?`, `tier?` (`Premium` or `Standard`), `from?`, `to?` | Settled record by tier and stat. The published record is the Premium tier (`premiumHitRate`, `goodPicks`) and Standard (`marginalPicks`); `overall*` fields also count internal ratings that are never published. Dates before 2026-04-03 are a backtest |
-| `defense_vs_position` | yes | `league` | Points, rebounds and assists each team allows to guards, forwards and centers relative to the league average, with defensive rating, pace and ranks |
-| `usage_leaders` | yes | `league` | Players ranked by usage rate this season, with last-10-games usage, minutes and points |
-| `nba_today` | no | — | Today's NBA games with tip-off times, yesterday's scores and the standings |
-| `games` | no | `date?` (`yyyy-MM-dd`) | NBA and WNBA games on a date (default: today, US Eastern) |
-| `referee_assignments_today` | yes | — | The crew of each NBA game today, once the league publishes it the morning of game day |
-| `referees` | yes | — | NBA referees this season with games worked and fouls per game against the league average |
-| `search_players` | no | `query` | NBA and WNBA players by name, accents optional ("Jokic" finds Jokić) |
-| `player_research` | yes | `playerId` | Recent game logs, current prop lines across books with hit rates, injury status, next-game context and the model's picks on that player |
+| Tool | Parameters | Returns |
+|------|------------|---------|
+| `daily_board` | `league` (`nba` or `wnba`) | The published player-prop board for the next slate (player, stat, line, direction, tier, model score) and how the previous board settled |
+| `track_record` | `league?`, `tier?` (`Premium` or `Standard`), `from?`, `to?` | Settled record by tier and stat. The published record is the Premium tier (`premiumHitRate`, `goodPicks`) and Standard (`marginalPicks`); `overall*` fields also count internal ratings that are never published. Dates before 2026-04-03 are a backtest |
+| `defense_vs_position` | `league` | Points, rebounds and assists each team allows to guards, forwards and centers relative to the league average, with defensive rating, pace and ranks |
+| `usage_leaders` | `league` | Players ranked by usage rate this season, with last-10-games usage, minutes and points |
+| `nba_today` | — | Today's NBA games with tip-off times, yesterday's scores and the standings |
+| `games` | `date?` (`yyyy-MM-dd`) | NBA and WNBA games on a date (default: today, US Eastern) |
+| `referee_assignments_today` | — | The crew of each NBA game today, once the league publishes it the morning of game day |
+| `referees` | — | NBA referees this season with games worked and fouls per game against the league average |
+| `search_players` | `query` | NBA and WNBA players by name, accents optional ("Jokic" finds Jokić) |
+| `player_research` | `playerId` | Recent game logs, current prop lines across books with hit rates, injury status, next-game context and the model's picks on that player |
 
 Example prompts:
 
@@ -173,9 +164,8 @@ Then call `proplab_system_status`, which needs no key and should return the live
   web server keeps its standard access logs.
 - **Key:** PropLab stores only a hash of it, tied to your account, and when it was last used
   (at most once a minute). It also keeps daily counts of calls per tool and client app; those
-  counts are not tied to an account. A key in the URL also ends up in those access logs, so treat
-  it like a password and replace it at [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key)
-  if it leaks.
+  counts are not tied to an account. Treat the key like a password and replace it at
+  [nbaproplab.com/mcp-key](https://nbaproplab.com/mcp-key) if it leaks.
 - **Local package:** it calls the public nbaproplab.com API over HTTPS and reads the key only from
   the environment, never logging it. No tool reads database credentials or app settings, or opens
   a shell.
